@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>The Cozy Corner Community Library</title>
+    <style>
+        :root {
+            --bg: #faf6f0;
+            --card: #ffffff;
+            --primary: #2d5a4c;
+            --primary-dark: #1f4036;
+            --accent: #d97736;
+            --text: #2b2927;
+            --muted: #6e6862;
+            --border: #e6dfd5;
+            --badge-bg: #eef5f2;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+            padding: 2rem 1rem;
+        }
+        .container { max-width: 1050px; margin: 0 auto; }
+        header {
+            display: flex; flex-wrap: wrap; justify-content: space-between;
+            align-items: center; gap: 1rem; margin-bottom: 1.5rem;
+            padding-bottom: 1.25rem; border-bottom: 2px solid var(--border);
+        }
+        h1 { font-size: 1.8rem; color: var(--primary); }
+        .subtitle { color: var(--muted); font-size: 0.95rem; }
+        .stats-bar {
+            display: flex; gap: 1rem; flex-wrap: wrap;
+        }
+        .stat-pill {
+            background: var(--card); border: 1px solid var(--border);
+            padding: 0.5rem 0.9rem; border-radius: 10px; font-size: 0.85rem;
+        }
+        .stat-pill strong { color: var(--primary); font-size: 1rem; }
+
+        .controls {
+            display: grid; grid-template-columns: 1fr auto auto; gap: 0.75rem;
+            margin-bottom: 1.5rem;
+        }
+        input, select, button {
+            font-family: inherit; font-size: 0.95rem;
+            padding: 0.65rem 0.9rem; border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+        input:focus { outline: 2px solid var(--primary); border-color: transparent; }
+        button {
+            background: var(--primary); color: #fff; border: none;
+            cursor: pointer; font-weight: 600; transition: background 0.15s;
+        }
+        button:hover { background: var(--primary-dark); }
+        button.secondary { background: var(--accent); }
+        button.secondary:hover { background: #b86026; }
+        button.outline {
+            background: transparent; color: var(--primary);
+            border: 1px solid var(--primary);
+        }
+        button.outline:hover { background: var(--badge-bg); }
+        button:disabled { background: #ccc5bc; cursor: not-allowed; }
+
+        .donate-panel {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 12px; padding: 1.25rem; margin-bottom: 1.5rem;
+            display: none;
+        }
+        .donate-panel.open { display: block; }
+        .donate-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 0.75rem; margin-top: 0.75rem;
+        }
+
+        .toast {
+            padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 1rem;
+            display: none; font-weight: 500;
+        }
+        .toast.error { display: block; background: #fdecea; color: #b71c1c; border: 1px solid #f5c6cb; }
+        .toast.success { display: block; background: #e8f5e9; color: #1b5e20; border: 1px solid #c3e6cb; }
+
+        .grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.25rem;
+        }
+        .card {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 14px; padding: 1.25rem;
+            display: flex; flex-direction: column; justify-content: space-between;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+        }
+        .badges { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.6rem; }
+        .badge {
+            font-size: 0.75rem; font-weight: 600; padding: 0.2rem 0.6rem;
+            border-radius: 999px; background: var(--badge-bg); color: var(--primary);
+        }
+        .badge.vibe { background: #fdf0e6; color: var(--accent); }
+        .card h2 { font-size: 1.15rem; margin-bottom: 0.2rem; }
+        .author { color: var(--muted); font-size: 0.9rem; margin-bottom: 0.8rem; }
+        .copies {
+            font-size: 0.85rem; padding: 0.4rem 0.6rem; border-radius: 6px;
+            background: #f5f2ed; margin-bottom: 0.8rem;
+        }
+        .borrowers, .notes { font-size: 0.82rem; color: var(--muted); margin-bottom: 0.6rem; }
+        .notes ul { padding-left: 1.1rem; margin-top: 0.25rem; }
+        .card-actions { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
+        .card-actions button { flex: 1; padding: 0.5rem; font-size: 0.85rem; }
+
+        @media (max-width: 650px) {
+            .controls { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <div>
+            <h1>The Cozy Corner Community Library</h1>
+            <p class="subtitle">Layered MVC Architecture + Javalin 7 REST API Demo</p>
+        </div>
+        <div class="stats-bar" id="statsBar"></div>
+    </header>
+
+    <div id="toast" class="toast"></div>
+
+    <div class="controls">
+        <input type="text" id="searchInput" placeholder="Search by title, author, genre, or vibe (e.g., Rainy Sunday)..." oninput="loadBooks()" />
+        <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.9rem; cursor:pointer;">
+            <input type="checkbox" id="availableOnly" onchange="loadBooks()" /> Available only
+        </label>
+        <button class="secondary" onclick="toggleDonate()">+ Donate a Book</button>
+    </div>
+
+    <div class="donate-panel" id="donatePanel">
+        <strong>Donate a Book to the Shelf</strong>
+        <div class="donate-grid">
+            <input type="text" id="newTitle" placeholder="Book Title *" />
+            <input type="text" id="newAuthor" placeholder="Author *" />
+            <input type="text" id="newGenre" placeholder="Genre (e.g., Sci-Fi)" />
+            <input type="text" id="newVibe" placeholder="Vibe Tag (e.g., Cozy Read)" />
+            <input type="number" id="newCopies" value="2" min="1" placeholder="Copies" />
+            <button onclick="donateBook()">Add to Shelf</button>
+        </div>
+    </div>
+
+    <div class="grid" id="booksGrid"></div>
+</div>
+
+<script>
+    function showToast(msg, isError = false) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.className = 'toast ' + (isError ? 'error' : 'success');
+        setTimeout(() => { el.className = 'toast'; }, 4000);
+    }
+
+    function toggleDonate() {
+        document.getElementById('donatePanel').classList.toggle('open');
+    }
+
+    async function loadStats() {
+        const res = await fetch('/api/books/stats');
+        const stats = await res.json();
+        document.getElementById('statsBar').innerHTML = `
+            <div class="stat-pill">Titles: <strong>${stats.totalTitles}</strong></div>
+            <div class="stat-pill">On Shelf: <strong>${stats.availableOnShelf} / ${stats.totalPhysicalCopies}</strong></div>
+            <div class="stat-pill">Checked Out: <strong>${stats.currentlyCheckedOut}</strong></div>
+        `;
+    }
+
+    async function loadBooks() {
+        const q = encodeURIComponent(document.getElementById('searchInput').value);
+        const avail = document.getElementById('availableOnly').checked;
+        const res = await fetch(`/api/books?q=${q}&available=${avail}`);
+        const books = await res.json();
+
+        const grid = document.getElementById('booksGrid');
+        if (books.length === 0) {
+            grid.innerHTML = `<p style="color:var(--muted);">No books match your filter right now.</p>`;
+            return;
+        }
+
+        grid.innerHTML = books.map(b => `
+            <div class="card">
+                <div>
+                    <div class="badges">
+                        <span class="badge">${b.genre}</span>
+                        <span class="badge vibe">✨ ${b.vibeTag}</span>
+                    </div>
+                    <h2>${b.title}</h2>
+                    <div class="author">by ${b.author}</div>
+                    <div class="copies">
+                        <strong>${b.availableCopies}</strong> of <strong>${b.totalCopies}</strong> copies available
+                    </div>
+                    ${b.borrowedBy.length ? `<div class="borrowers">📖 Borrowed by: <strong>${b.borrowedBy.join(', ')}</strong></div>` : ''}
+                    ${b.readerNotes.length ? `
+                        <div class="notes">
+                            💬 Shelf Notes:
+                            <ul>${b.readerNotes.map(n => `<li>${n}</li>`).join('')}</ul>
+                        </div>` : ''}
+                </div>
+                <div class="card-actions">
+                    <button onclick="borrowBook(${b.id})" ${b.availableCopies === 0 ? 'disabled' : ''}>Borrow</button>
+                    <button class="outline" onclick="returnBook(${b.id})" ${b.borrowedBy.length === 0 ? 'disabled' : ''}>Return</button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    async function donateBook() {
+        const payload = {
+            title: document.getElementById('newTitle').value,
+            author: document.getElementById('newAuthor').value,
+            genre: document.getElementById('newGenre').value,
+            vibeTag: document.getElementById('newVibe').value,
+            totalCopies: parseInt(document.getElementById('newCopies').value || '1', 10)
+        };
+        const res = await fetch('/api/books', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) return showToast(data.error, true);
+
+        showToast(`Added "${data.title}" to the library!`);
+        document.getElementById('newTitle').value = '';
+        document.getElementById('newAuthor').value = '';
+        document.getElementById('donatePanel').classList.remove('open');
+        refreshAll();
+    }
+
+    async function borrowBook(id) {
+        const readerName = prompt("Enter your name to borrow this book:");
+        if (!readerName) return;
+        const res = await fetch(`/api/books/${id}/borrow`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ readerName })
+        });
+        const data = await res.json();
+        if (!res.ok) return showToast(data.error, true);
+
+        showToast(`Checked out "${data.title}" to ${readerName}!`);
+        refreshAll();
+    }
+
+    async function returnBook(id) {
+        const readerName = prompt("Enter the reader's name returning this book:");
+        if (!readerName) return;
+        const reviewNote = prompt("Leave a short shelf note (optional):");
+        const res = await fetch(`/api/books/${id}/return`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ readerName, reviewNote })
+        });
+        const data = await res.json();
+        if (!res.ok) return showToast(data.error, true);
+
+        showToast(`Returned "${data.title}". Thank you!`);
+        refreshAll();
+    }
+
+    function refreshAll() {
+        loadStats();
+        loadBooks();
+    }
+
+    refreshAll();
+</script>
+</body>
+</html>
