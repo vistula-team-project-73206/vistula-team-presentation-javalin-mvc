@@ -52,39 +52,49 @@ public class LibraryService {
         return repository.save(newBook);
     }
 
-    public Book borrowBook(Long id, String readerName) {
-        if (readerName == null || readerName.isBlank()) {
-            throw new IllegalArgumentException("Tell us who is borrowing the book (readerName is required).");
+    private String normalizeAndValidateReaderName(String rawName) {
+        if (rawName == null || rawName.trim().isEmpty()) {
+            throw new IllegalArgumentException("Reader name must not be blank.");
         }
+        String trimmed = rawName.trim();
+        // Allow letters (including Unicode/accents), spaces, hyphens, and apostrophes — reject digits/symbols
+        if (!trimmed.matches("^[\\p{L}][\\p{L} '\\-]*$")) {
+            throw new IllegalArgumentException("Reader name must contain only letters, spaces, hyphens, or apostrophes (no numbers).");
+        }
+        return trimmed;
+    }
+
+    public Book borrowBook(Long id, String readerName) {
+        String cleanName = normalizeAndValidateReaderName(readerName);
         Book book = getBookById(id);
-        String cleanReader = readerName.trim();
 
         if (book.getAvailableCopies() <= 0) {
             throw new IllegalStateException("Sorry! All copies of '" + book.getTitle() + "' are currently checked out.");
         }
-        if (book.getBorrowedBy().contains(cleanReader)) {
-            throw new IllegalStateException(cleanReader + " already has a copy of '" + book.getTitle() + "' checked out.");
+        boolean alreadyBorrowed = book.getBorrowedBy().stream()
+                .anyMatch(existing -> existing.equalsIgnoreCase(cleanName));
+        if (alreadyBorrowed) {
+            throw new IllegalStateException(cleanName + " already has a copy of '" + book.getTitle() + "' checked out.");
         }
 
+        book.getBorrowedBy().add(cleanName);
         book.setAvailableCopies(book.getAvailableCopies() - 1);
-        book.getBorrowedBy().add(cleanReader);
         return repository.save(book);
     }
 
     public Book returnBook(Long id, String readerName, String reviewNote) {
-        if (readerName == null || readerName.isBlank()) {
-            throw new IllegalArgumentException("Please provide the readerName returning this book.");
-        }
+        String cleanName = normalizeAndValidateReaderName(readerName);
         Book book = getBookById(id);
-        String cleanReader = readerName.trim();
 
-        if (!book.getBorrowedBy().remove(cleanReader)) {
-            throw new IllegalStateException(cleanReader + " does not have '" + book.getTitle() + "' checked out.");
-        }
+        String matchedBorrower = book.getBorrowedBy().stream()
+                .filter(existing -> existing.equalsIgnoreCase(cleanName))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("No active loan found for reader: " + cleanName));
 
+        book.getBorrowedBy().remove(matchedBorrower);
         book.setAvailableCopies(book.getAvailableCopies() + 1);
         if (reviewNote != null && !reviewNote.isBlank()) {
-            book.getReaderNotes().add(cleanReader + ": \"" + reviewNote.trim() + "\"");
+            book.getReaderNotes().add(cleanName + ": \"" + reviewNote.trim() + "\"");
         }
         return repository.save(book);
     }
