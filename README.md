@@ -16,7 +16,7 @@
 ## Project Links & 40-Minute Video
 - **GitHub Repository:** https://github.com/vistula-team-project-73206/vistula-team-presentation-javalin-mvc
 - **Presentation Slides (.pptx):** https://vistulaedu-my.sharepoint.com/:p:/g/personal/lnonhle1_stu_vistula_edu_pl/IQATvA1OfyirSrpQC_i7eGvaATCFdqFTNMXb10EZGbQTiYw?e=cN6rK6
-- **YouTube Presentation Video (40 mins):** `https://www.youtube.com/watch?v=tXYF34XLbPk`
+- **YouTube Presentation Video (40 mins):** `https://youtu.be/8hhM0BG7HaM`
 
 - **Session Chapters:**
     - `00:00` — **Module 1 (Topic B03):** MVC & Layered N-Tier Architecture, Dependency Direction & DTOs
