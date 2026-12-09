@@ -1,7 +1,7 @@
 # The Cozy Corner Community Library — Layered MVC & Javalin 7 Workshop
 
 **Akademia Finansów i Biznesu Vistula (Vistula University)**  
-**Combined Presentation Topics:**
+**Combined Presentation Topic:**
 - **Topic B03:** Model-View-Controller (MVC) & Layered N-Tier Architecture
 - **Topic A14:** Javalin — Lightweight Java REST Applications
 
